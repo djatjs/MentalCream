@@ -17,6 +17,7 @@ public class UpdateDailyLogRequest {
     @Max(5)
     private Integer energy;
 
+    @Size(max = 200)
     private String worryText;
 
     @Min(0)

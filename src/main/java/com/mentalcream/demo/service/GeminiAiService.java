@@ -12,7 +12,10 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
+
+import java.time.Duration;
 
 import java.util.HashMap;
 import java.util.List;
@@ -27,11 +30,19 @@ public class GeminiAiService {
     @Value("${gemini.api.key:YOUR_API_KEY}")
     private String apiKey;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = createRestTemplate();
+
+    // 타임아웃이 없으면 Gemini가 멈출 때 요청 스레드도 무한정 묶인다
+    private static RestTemplate createRestTemplate() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofSeconds(10));
+        return new RestTemplate(factory);
+    }
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     // 사용자님 환경에서 검증된 v1beta 및 gemini-2.5-flash 경로 유지
-    private static final String GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=";
+    private static final String GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
     public Map<String, String> generatePersonalizedSuggestion(Category category, DailyLog dailyLog, List<DoneItem> items) {
         if ("YOUR_API_KEY".equals(apiKey) || apiKey == null) {
@@ -78,6 +89,8 @@ public class GeminiAiService {
     private Map<String, String> callGeminiApi(String prompt) throws Exception {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        // 키를 URL에 넣으면 오류 메시지·로그에 URL과 함께 노출된다
+        headers.set("x-goog-api-key", apiKey);
 
         Map<String, Object> requestBody = new HashMap<>();
         Map<String, Object> content = new HashMap<>();
@@ -98,7 +111,7 @@ public class GeminiAiService {
         ));
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
-        String response = restTemplate.postForObject(GEMINI_API_URL + apiKey, entity, String.class);
+        String response = restTemplate.postForObject(GEMINI_API_URL, entity, String.class);
 
         JsonNode root = objectMapper.readTree(response);
         String rawText = root.path("candidates").get(0).path("content").path("parts").get(0).path("text").asText();

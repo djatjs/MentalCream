@@ -15,7 +15,6 @@ import com.mentalcream.demo.service.component.ZeroDayHandler;
 import com.mentalcream.demo.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -41,7 +40,7 @@ public class SuggestionService {
     private final GeminiAiService geminiAiService;
     private final CurrentUserService currentUserService;
 
-    @Transactional
+    // 트랜잭션을 걸지 않음: 외부 AI 응답을 기다리는 동안 DB 커넥션을 잡지 않도록 저장만 repository 트랜잭션으로 처리
     public SuggestionDto generateSuggestion(LocalDate forDate) {
         UserAccount user = currentUserService.requireUser();
         LocalDate yesterday = forDate.minusDays(1);
