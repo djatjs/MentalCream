@@ -62,4 +62,15 @@ class AuthFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("stats"));
     }
+
+    @Test
+    void shouldReturn400WithoutLeakingInternalMessageOnInvalidInput() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/today")
+                        .with(user("tester")).with(csrf())
+                        .param("date", "2026-11-28")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"mood\":3,\"energy\":3,\"worryText\":\"" + "가".repeat(201) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value("입력 내용을 다시 확인해 주세요."));
+    }
 }

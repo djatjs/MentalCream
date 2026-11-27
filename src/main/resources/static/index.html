@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>멘탈크림 - REST API Ver.</title>
+    <title>멘탈크림</title>
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
     <style>
         :root {
@@ -135,6 +135,7 @@
         </div>
     </header>
 
+
     <div style="display: grid; grid-template-columns: 1.1fr 1.1fr 0.8fr; gap: 24px; margin-bottom: 24px;">
         <section class="card" style="grid-column: span 2;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
@@ -204,7 +205,6 @@
     </div>
 </div>
 
-<a href="/swagger-ui.html" style="position: fixed; bottom: 20px; right: 20px; background: #e67e22; color: white; padding: 10px 20px; border-radius: 50px; text-decoration: none; font-size: 0.8rem; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">API DOCS</a>
 
 <script>
     let currentServerDate = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD 안전하게 가져오기
@@ -218,6 +218,11 @@
         csrfToken = user.csrfToken;
         csrfHeader = user.csrfHeader;
         document.getElementById('currentUserName').innerText = `${user.displayName}님의 기록`;
+    }
+
+    // AI 응답·사용자 입력을 innerHTML에 넣기 전에 반드시 거친다
+    function esc(value) {
+        return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     function secureHeaders(extra = {}) {
@@ -310,8 +315,8 @@
                         <span class="badge" style="background: var(--peach);">${label}</span>
                         <div style="font-size: 0.75rem; font-weight: 700; color: var(--mint);">분석 신뢰도 ${sg.confidenceScore}%</div>
                     </div>
-                    <p style="margin: 10px 0; font-size: 1.2rem; font-weight: 800;">"${sg.title}"</p>
-                    <p style="margin: 0; font-size: 1rem; color: var(--text-label); line-height: 1.7;">${sg.reason}</p>
+                    <p style="margin: 10px 0; font-size: 1.2rem; font-weight: 800;">"${esc(sg.title)}"</p>
+                    <p style="margin: 0; font-size: 1rem; color: var(--text-label); line-height: 1.7;">${esc(sg.reason)}</p>
                     ${footer}
                 </div>`;
     }
@@ -336,7 +341,7 @@
             <div class="done-item">
                 <div style="display: flex; align-items: center; gap: 12px;">
                     <span class="badge">${item.category}</span>
-                    <span>${item.title}</span>
+                    <span>${esc(item.title)}</span>
                 </div>
                 <button class="btn-del" onclick="deleteItem(${item.id})">✕</button>
             </div>
