@@ -46,10 +46,10 @@ public class GamificationService {
     }
 
     public String getMentalModeByScore(int score) {
-        if (score >= 80) return "🔥 가속 모드";
-        if (score >= 60) return "🔄 유지 모드";
-        if (score >= 40) return "🌱 회복 모드";
-        return "🧊 냉각 모드";
+        if (score >= 80) return "☀️ 기운이 차오르는 중";
+        if (score >= 60) return "🌤️ 잔잔하게 이어가는 중";
+        if (score >= 40) return "🌱 천천히 회복하는 중";
+        return "🌙 쉬어가는 중";
     }
 
     public int calculateStreak(Long userId, LocalDate today) {

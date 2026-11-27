@@ -250,18 +250,11 @@
 
         document.getElementById('dashboard').innerHTML = `
             <div class="tooltip" style="display: flex; align-items: center; gap: 15px;">
-                <div style="font-size: 1rem; font-weight: 900; color: var(--mint);">LV.${lv.level} <span style="color: var(--peach);">🔥 ${data.streakDays}D</span></div>
-                <div style="width: 120px; height: 8px; background: rgba(0,0,0,0.1); border-radius: 10px; overflow: hidden;">
-                    <div style="width:${lv.progressPercent}%; height:100%; background:var(--mint); transition:0.8s;"></div>
-                </div>
+                <div style="font-size: 1rem; font-weight: 900; color: var(--mint);">🧴 ${lv.currentXp}ml</div>
+                <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-label);">${data.streakDays > 0 ? `🌱 ${data.streakDays}일째 이어가는 중` : '오늘 다시 시작해도 괜찮아요'}</div>
                 <div class="tooltip-text" style="top: 100%; left: 0; margin-top: 10px;">
-                    <b>성취 레벨 시스템</b>
-                    <p style="font-size: 0.75rem;">기록은 성장의 밑거름입니다. (현재 ${lv.currentXp} XP)</p>
-                    <div class="stage-item ${lv.level==1?'active':''}">Lv1. 회복자</div>
-                    <div class="stage-item ${lv.level==2?'active':''}">Lv2. 유지자</div>
-                    <div class="stage-item ${lv.level==3?'active':''}">Lv3. 전진자</div>
-                    <div class="stage-item ${lv.level==4?'active':''}">Lv4. 흐름장인</div>
-                    <div class="stage-item ${lv.level==5?'active':''}">Lv5. 멘탈관리자</div>
+                    <b>쌓인 보습</b>
+                    <p style="font-size: 0.75rem;">작은 일을 해낼 때마다 마음에 보습이 쌓여요. 쉬어 가도 줄어들지 않아요.</p>
                 </div>
             </div>
             <div class="tooltip" style="text-align: center; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); padding: 0 30px;">
@@ -276,12 +269,12 @@
                 <div class="tooltip">
                     <span class="badge" style="padding: 6px 14px; border-radius: 50px;">${data.mentalMode}</span>
                     <div class="tooltip-text" style="top: 100%; right: 0; margin-top: 10px; width: 280px;">
-                        <b>멘탈 모드 분석</b>
+                        <b>요즘 나의 흐름</b>
                         <div style="font-size: 0.75rem; margin-top: 10px;">
-                            <div class="${data.mentalMode.includes('가속')?'active':''}">🔥 가속: 에너지 상승세</div>
-                            <div class="${data.mentalMode.includes('유지')?'active':''}">🔄 유지: 안정적인 흐름</div>
-                            <div class="${data.mentalMode.includes('회복')?'active':''}">🌱 회복: 균형 찾는 중</div>
-                            <div class="${data.mentalMode.includes('냉각')?'active':''}">🧊 냉각: 기록 부족 상태</div>
+                            <div class="${data.mentalMode.includes('차오르는')?'active':''}">☀️ 기운이 차오르는 중</div>
+                            <div class="${data.mentalMode.includes('이어가는')?'active':''}">🌤️ 잔잔하게 이어가는 중</div>
+                            <div class="${data.mentalMode.includes('회복하는')?'active':''}">🌱 천천히 회복하는 중</div>
+                            <div class="${data.mentalMode.includes('쉬어가는')?'active':''}">🌙 쉬어가는 중</div>
                         </div>
                     </div>
                 </div>
