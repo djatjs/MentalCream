@@ -6,6 +6,9 @@ import com.mentalcream.demo.domain.DoneItem;
 import com.mentalcream.demo.domain.Suggestion;
 import com.mentalcream.demo.domain.UserAccount;
 import com.mentalcream.demo.dto.SuggestionDto;
+import com.mentalcream.demo.dto.request.AddDoneItemRequest;
+import com.mentalcream.demo.exception.ResourceNotFoundException;
+import org.springframework.transaction.annotation.Transactional;
 import com.mentalcream.demo.repository.DailyLogRepository;
 import com.mentalcream.demo.repository.DoneItemRepository;
 import com.mentalcream.demo.repository.SuggestionRepository;
@@ -39,6 +42,32 @@ public class SuggestionService {
 
     private final GeminiAiService geminiAiService;
     private final CurrentUserService currentUserService;
+    private final TodayService todayService;
+
+    /**
+     * 추천에 대한 사용자 응답 기록. "했어요"면 추천 날짜의 성취 기록으로 옮겨 XP·연속 기록·다음 추천에 반영한다.
+     */
+    @Transactional
+    public SuggestionDto respond(Long suggestionId, boolean done) {
+        Long userId = currentUserService.requireUser().getId();
+        Suggestion suggestion = suggestionRepository.findByIdAndUser_Id(suggestionId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Suggestion not found with id: " + suggestionId));
+
+        // 이미 "했어요"인 추천은 성취 기록이 중복 생성되지 않도록 그대로 둔다
+        if (Boolean.TRUE.equals(suggestion.getCompleted())) {
+            return SuggestionDto.fromEntity(suggestion);
+        }
+        suggestion.setCompleted(done);
+        if (done) {
+            AddDoneItemRequest item = new AddDoneItemRequest();
+            item.setCategory(suggestion.getCategory());
+            item.setTitle(suggestion.getTitle());
+            item.setMinutes(suggestion.getMinutes());
+            item.setIntensity(1);
+            todayService.addDoneItem(suggestion.getLogDate(), item);
+        }
+        return SuggestionDto.fromEntity(suggestion);
+    }
 
     // 트랜잭션을 걸지 않음: 외부 AI 응답을 기다리는 동안 DB 커넥션을 잡지 않도록 저장만 repository 트랜잭션으로 처리
     public SuggestionDto generateSuggestion(LocalDate forDate) {
@@ -116,19 +145,11 @@ public class SuggestionService {
                     existing.setReason(s.getReason());
                     existing.setRecoveryFlag(s.getRecoveryFlag());
                     existing.setConfidenceScore(s.getConfidenceScore());
+                    existing.setCompleted(null); // 내용이 바뀐 추천이므로 응답을 초기화
                     return existing;
                 })
                 .orElse(s);
-        Suggestion saved = suggestionRepository.save(target);
-        return SuggestionDto.builder()
-                .id(saved.getId())
-                .logDate(saved.getLogDate())
-                .category(saved.getCategory().name())
-                .title(saved.getTitle())
-                .minutes(saved.getMinutes())
-                .reason(saved.getReason())
-                .confidenceScore(saved.getConfidenceScore())
-                .build();
+        return SuggestionDto.fromEntity(suggestionRepository.save(target));
     }
 
 }

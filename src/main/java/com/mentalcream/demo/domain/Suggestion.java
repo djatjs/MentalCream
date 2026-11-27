@@ -46,6 +46,9 @@ public class Suggestion {
 
     private Integer confidenceScore;
 
+    // null: 아직 응답 없음, true: 했어요, false: 못 했어요
+    private Boolean completed;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

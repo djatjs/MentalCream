@@ -49,9 +49,11 @@ CREATE TABLE suggestion (
     reason VARCHAR2(1000 CHAR),
     recovery_flag NUMBER(1) DEFAULT 0 NOT NULL,
     confidence_score NUMBER,
+    completed NUMBER(1),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT fk_suggestion_user FOREIGN KEY (user_id) REFERENCES app_user(id),
     CONSTRAINT uk_suggestion_user_date UNIQUE (user_id, log_date),
     CONSTRAINT ck_suggestion_category CHECK (category IN ('STUDY', 'RUN', 'PROJECT', 'LIFE')),
-    CONSTRAINT ck_suggestion_recovery CHECK (recovery_flag IN (0, 1))
+    CONSTRAINT ck_suggestion_recovery CHECK (recovery_flag IN (0, 1)),
+    CONSTRAINT ck_suggestion_completed CHECK (completed IN (0, 1))
 );

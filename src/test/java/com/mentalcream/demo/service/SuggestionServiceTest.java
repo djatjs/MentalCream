@@ -26,6 +26,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +41,7 @@ class SuggestionServiceTest {
     @Mock private ZeroDayHandler zeroDayHandler;
     @Mock private GeminiAiService geminiAiService;
     @Mock private CurrentUserService currentUserService;
+    @Mock private TodayService todayService;
 
     @InjectMocks private SuggestionService suggestionService;
 
@@ -87,5 +90,44 @@ class SuggestionServiceTest {
         assertThat(result.getCategory()).isEqualTo("STUDY");
         assertThat(result.getTitle()).isEqualTo("복습 10분");
         assertThat(result.getReason()).contains("학습 흐름");
+    }
+
+    @Test
+    @DisplayName("했어요를 누르면 추천 날짜의 성취 기록으로 옮긴다")
+    void shouldAddDoneItemWhenSuggestionCompleted() {
+        Suggestion sg = Suggestion.builder().id(3L).user(user).logDate(today).category(Category.RUN)
+                .title("15분 산책").minutes(15).build();
+        when(currentUserService.requireUser()).thenReturn(user);
+        when(suggestionRepository.findByIdAndUser_Id(3L, 7L)).thenReturn(Optional.of(sg));
+
+        SuggestionDto result = suggestionService.respond(3L, true);
+
+        assertThat(result.getCompleted()).isTrue();
+        verify(todayService).addDoneItem(org.mockito.ArgumentMatchers.eq(today),
+                org.mockito.ArgumentMatchers.argThat(r -> r.getCategory() == Category.RUN && "15분 산책".equals(r.getTitle())));
+    }
+
+    @Test
+    @DisplayName("이미 했어요인 추천은 성취 기록을 중복 생성하지 않는다")
+    void shouldNotDuplicateDoneItem() {
+        Suggestion sg = Suggestion.builder().id(3L).user(user).logDate(today).category(Category.RUN)
+                .title("15분 산책").completed(true).build();
+        when(currentUserService.requireUser()).thenReturn(user);
+        when(suggestionRepository.findByIdAndUser_Id(3L, 7L)).thenReturn(Optional.of(sg));
+
+        suggestionService.respond(3L, false);
+
+        assertThat(sg.getCompleted()).isTrue();
+        verify(todayService, never()).addDoneItem(any(), any());
+    }
+
+    @Test
+    @DisplayName("다른 사용자의 추천에는 응답할 수 없다")
+    void shouldRejectOtherUsersSuggestion() {
+        when(currentUserService.requireUser()).thenReturn(user);
+        when(suggestionRepository.findByIdAndUser_Id(3L, 7L)).thenReturn(Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> suggestionService.respond(3L, true))
+                .isInstanceOf(com.mentalcream.demo.exception.ResourceNotFoundException.class);
     }
 }

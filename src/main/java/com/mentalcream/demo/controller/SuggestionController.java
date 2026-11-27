@@ -5,6 +5,7 @@ import com.mentalcream.demo.service.SuggestionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,5 +25,11 @@ public class SuggestionController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate forDate) {
         SuggestionDto suggestionDto = suggestionService.generateSuggestion(forDate);
         return ResponseEntity.ok(suggestionDto);
+    }
+
+    // done=true: 했어요, done=false: 못 했어요
+    @PostMapping("/{id}/respond")
+    public ResponseEntity<SuggestionDto> respond(@PathVariable Long id, @RequestParam boolean done) {
+        return ResponseEntity.ok(suggestionService.respond(id, done));
     }
 }

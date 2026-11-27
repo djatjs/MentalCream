@@ -139,7 +139,7 @@
         <section class="card" style="grid-column: span 2;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
                 <h2 style="margin:0;">🧘 오늘 나의 밸런스 체크</h2>
-                <div id="syncStatus" style="font-size: 0.75rem; color: var(--text-label); opacity: 0.6;">REST API 모드</div>
+                <div id="syncStatus" style="font-size: 0.75rem; color: var(--text-label);"></div>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
                 <div style="border-right: 1px solid var(--border-color); padding-right: 30px;">
@@ -155,14 +155,14 @@
                         </div>
                     </div>
                     <label>한 줄 메모</label>
-                    <textarea id="note" rows="3" placeholder="지금 내 마음의 날씨는?"></textarea>
+                    <textarea id="note" rows="3" maxlength="500" placeholder="지금 내 마음의 날씨는?"></textarea>
                 </div>
                 <div>
                     <label>🌪️ 고민 덜어내기</label>
-                    <input type="text" id="worryText" placeholder="나를 괴롭히는 생각 한 줄" style="margin-bottom: 20px;">
+                    <input type="text" id="worryText" maxlength="200" placeholder="나를 괴롭히는 생각 한 줄" style="margin-bottom: 20px;">
                     <label>고민의 무게: <span id="worryVal" style="color: var(--peach); font-weight: 800;">0</span></label>
                     <input type="range" id="worryIntensity" min="0" max="5" step="1" value="0" oninput="document.getElementById('worryVal').innerText = this.value">
-                    <button class="primary-btn" style="margin-top: 30px;" onclick="syncMentalData()">오늘의 마음 동기화하기</button>
+                    <button class="primary-btn" style="margin-top: 30px;" id="syncBtn" onclick="syncMentalData()">오늘의 마음 저장하기</button>
                 </div>
             </div>
         </section>
@@ -298,24 +298,43 @@
         document.getElementById('worryText').value = log.worryText || "";
         document.getElementById('worryIntensity').value = log.worryIntensity || 0;
         document.getElementById('worryVal').innerText = log.worryIntensity || 0;
+        document.getElementById('syncStatus').innerText = data.dailyLog ? '✅ 이 날의 마음이 저장돼 있어요' : '아직 이 날의 마음을 저장하지 않았어요';
+    }
+
+    function suggestionCard(sg, label, respondable) {
+        let footer = '';
+        if (respondable) {
+            footer = sg.completed === true ? `<div style="margin-top: 15px; font-weight: 700; color: var(--mint);">✅ 해냈어요! 성취 리스트에 담았어요</div>`
+                : sg.completed === false ? `<div style="margin-top: 15px; font-weight: 700; color: var(--text-sub);">괜찮아요, 다음엔 더 가벼운 걸로 찾아볼게요 <button onclick="respondSuggestion(${sg.id}, true)" style="margin-left: 8px; background: none; border: 1px solid var(--mint); color: var(--mint); border-radius: 50px; padding: 4px 12px; cursor: pointer;">그래도 했어요</button></div>`
+                : `<div style="margin-top: 15px; display: flex; gap: 10px;">
+                        <button onclick="respondSuggestion(${sg.id}, true)" style="background: var(--mint); color: white; border: none; border-radius: 50px; padding: 8px 20px; font-weight: 700; cursor: pointer;">했어요</button>
+                        <button onclick="respondSuggestion(${sg.id}, false)" style="background: none; border: 1px solid var(--text-sub); color: var(--text-sub); border-radius: 50px; padding: 8px 20px; cursor: pointer;">못 했어요</button>
+                   </div>`;
+        }
+        return `
+                <div style="margin-bottom: 30px; background: var(--mint-light); padding: 30px; border-radius: 28px; border: 1px solid var(--mint-light);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <span class="badge" style="background: var(--peach);">${label}</span>
+                        <div style="font-size: 0.75rem; font-weight: 700; color: var(--mint);">분석 신뢰도 ${sg.confidenceScore}%</div>
+                    </div>
+                    <p style="margin: 10px 0; font-size: 1.2rem; font-weight: 800;">"${sg.title}"</p>
+                    <p style="margin: 0; font-size: 1rem; color: var(--text-label); line-height: 1.7;">${sg.reason}</p>
+                    ${footer}
+                </div>`;
     }
 
     function renderSuggestion(data) {
         const area = document.getElementById('suggestionArea');
-        if (data.tomorrowSuggestion) {
-            area.innerHTML = `
-                <div style="margin-bottom: 30px; background: var(--mint-light); padding: 30px; border-radius: 28px; border: 1px solid var(--mint-light);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                        <span class="badge" style="background: var(--peach);">오늘의 보습제</span>
-                        <div style="font-size: 0.75rem; font-weight: 700; color: var(--mint);">분석 신뢰도 ${data.tomorrowSuggestion.confidenceScore}%</div>
-                    </div>
-                    <p style="margin: 10px 0; font-size: 1.2rem; font-weight: 800;">"${data.tomorrowSuggestion.title}"</p>
-                    <p style="margin: 0; font-size: 1rem; color: var(--text-label); line-height: 1.7;">${data.tomorrowSuggestion.reason}</p>
-                </div>
-            `;
-        } else {
-            area.innerHTML = `<div style="color: var(--text-sub); text-align: center; padding: 20px; font-size: 0.9rem;">내일의 솔루션을 생성해 보세요 🌱</div>`;
-        }
+        let html = '';
+        if (data.todaySuggestion) html += suggestionCard(data.todaySuggestion, '오늘의 보습제', true);
+        if (data.tomorrowSuggestion) html += suggestionCard(data.tomorrowSuggestion, '내일의 보습제', false);
+        area.innerHTML = html || `<div style="color: var(--text-sub); text-align: center; padding: 20px; font-size: 0.9rem;">내일의 솔루션을 생성해 보세요 🌱</div>`;
+    }
+
+    async function respondSuggestion(id, done) {
+        const res = await fetch(`/api/suggestion/${id}/respond?done=${done}`, { method: 'POST', headers: secureHeaders() });
+        if (!res.ok) alert("응답을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        loadData();
     }
 
     function renderDoneList(data) {
@@ -339,15 +358,22 @@
             worryText: document.getElementById('worryText').value,
             worryIntensity: parseInt(document.getElementById('worryIntensity').value)
         };
-        const status = document.getElementById('syncStatus');
-        status.innerText = '⌛ 동기화 중...';
-        await fetch(`/api/today?date=${currentServerDate}`, {
-            method: 'PUT',
-            headers: secureHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify(data)
-        });
-        status.innerText = '✅ 동기화 완료';
-        setTimeout(() => loadData(), 500);
+        const btn = document.getElementById('syncBtn');
+        btn.disabled = true;
+        btn.innerText = '⌛ 저장 중...';
+        let ok = false;
+        try {
+            const res = await fetch(`/api/today?date=${currentServerDate}`, {
+                method: 'PUT',
+                headers: secureHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify(data)
+            });
+            ok = res.ok;
+        } catch (e) { /* 네트워크 오류는 아래 실패 처리로 */ }
+        if (!ok) alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        btn.innerText = ok ? '✅ 저장했어요' : '오늘의 마음 저장하기';
+        await loadData();
+        setTimeout(() => { btn.innerText = '오늘의 마음 저장하기'; btn.disabled = false; }, ok ? 1500 : 0);
     }
 
     async function addDoneItem() {

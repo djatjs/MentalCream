@@ -16,6 +16,7 @@ public class TodayResponse {
     private LocalDate todayDate;
     private DailyLogDto dailyLog;
     private List<DoneItemDto> doneItems;
+    private SuggestionDto todaySuggestion; // 오늘 수행할 추천 (했어요/못 했어요 대상)
     private SuggestionDto tomorrowSuggestion;
     private LevelDto levelInfo;
     private String mentalMode;

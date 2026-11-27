@@ -28,3 +28,11 @@ DB 비밀번호와 Gemini API 키는 Git에 커밋하지 않는다. 로컬 `appl
 spring.datasource.password=${MENTALCREAM_DB_PASSWORD}
 gemini.api.key=${GEMINI_API_KEY}
 ```
+
+## 추천 수행 여부 컬럼 추가 (2026-11-28)
+
+이미 v2 스키마를 만든 환경에서는 아래 문장을 한 번 실행한다. 기존 추천은 `NULL`(응답 없음)로 남는다.
+
+```sql
+ALTER TABLE suggestion ADD (completed NUMBER(1) CONSTRAINT ck_suggestion_completed CHECK (completed IN (0, 1)));
+```
