@@ -229,20 +229,55 @@
         return { ...extra, [csrfHeader]: csrfToken };
     }
 
+    // 네트워크 오류·세션 만료(401/403)는 여기서 안내하고 null을 돌려준다. 만료 시 작성 중인 내용은 브라우저에 보관한다
+    async function request(url, options = {}) {
+        let res;
+        try { res = await fetch(url, options); } catch (e) {
+            alert('서버에 연결하지 못했어요. 작성한 내용은 그대로 있으니 잠시 후 다시 시도해 주세요.');
+            return null;
+        }
+        if (res.status === 401 || res.status === 403) {
+            saveDraft();
+            alert('로그인이 만료됐어요. 작성 중인 내용은 이 브라우저에 보관해 두었으니 다시 로그인해 주세요.');
+            location.href = '/login';
+            return null;
+        }
+        return res;
+    }
+
+    const draftKey = () => `mc-draft-${currentServerDate}`;
+    const FORM_FIELDS = ['mood', 'energy', 'note', 'worryText', 'worryIntensity', 'itemTitle', 'itemCategory'];
+
+    function saveDraft() {
+        const draft = {};
+        FORM_FIELDS.forEach(id => draft[id] = document.getElementById(id).value);
+        localStorage.setItem(draftKey(), JSON.stringify(draft));
+    }
+
+    function restoreDraft() {
+        const draft = JSON.parse(localStorage.getItem(draftKey()) || 'null');
+        if (!draft) return;
+        FORM_FIELDS.forEach(id => { if (draft[id] != null) document.getElementById(id).value = draft[id]; });
+        document.getElementById('worryVal').innerText = draft.worryIntensity ?? 0;
+        document.getElementById('syncStatus').innerText = '📝 저장하지 못했던 내용을 불러왔어요. 저장 버튼을 눌러 주세요';
+    }
+
     async function logout() {
         await fetch('/logout', { method: 'POST', headers: secureHeaders() });
         location.href = '/login?logout';
     }
 
-    async function loadData() {
+    // withForm=false: 성취·추천만 갱신하고, 아직 저장하지 않은 마음 입력은 덮어쓰지 않는다
+    async function loadData(withForm = true) {
         document.getElementById('dateDisplay').querySelector('span').innerText = currentServerDate;
         document.getElementById('datePicker').value = currentServerDate;
 
-        const res = await fetch(`/api/today?date=${currentServerDate}`);
+        const res = await request(`/api/today?date=${currentServerDate}`);
+        if (!res || !res.ok) return;
         const data = await res.json();
-        
+
         renderDashboard(data);
-        renderForm(data);
+        if (withForm) { renderForm(data); restoreDraft(); }
         renderSuggestion(data);
         renderDoneList(data);
         updateEmoji();
@@ -330,9 +365,10 @@
     }
 
     async function respondSuggestion(id, done) {
-        const res = await fetch(`/api/suggestion/${id}/respond?done=${done}`, { method: 'POST', headers: secureHeaders() });
+        const res = await request(`/api/suggestion/${id}/respond?done=${done}`, { method: 'POST', headers: secureHeaders() });
+        if (!res) return;
         if (!res.ok) alert("응답을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
-        loadData();
+        loadData(false);
     }
 
     function renderDoneList(data) {
@@ -359,18 +395,21 @@
         const btn = document.getElementById('syncBtn');
         btn.disabled = true;
         btn.innerText = '⌛ 저장 중...';
-        let ok = false;
-        try {
-            const res = await fetch(`/api/today?date=${currentServerDate}`, {
-                method: 'PUT',
-                headers: secureHeaders({ 'Content-Type': 'application/json' }),
-                body: JSON.stringify(data)
-            });
-            ok = res.ok;
-        } catch (e) { /* 네트워크 오류는 아래 실패 처리로 */ }
-        if (!ok) alert('저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        const res = await request(`/api/today?date=${currentServerDate}`, {
+            method: 'PUT',
+            headers: secureHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(data)
+        });
+        const ok = !!res && res.ok;
+        if (ok) {
+            localStorage.removeItem(draftKey());
+            await loadData();
+        } else {
+            // 실패하면 다시 불러오지 않아 작성한 내용이 화면에 그대로 남는다
+            saveDraft();
+            if (res) alert('저장하지 못했어요. 작성한 내용은 그대로 있으니 잠시 후 다시 눌러 주세요.');
+        }
         btn.innerText = ok ? '✅ 저장했어요' : '오늘의 마음 저장하기';
-        await loadData();
         setTimeout(() => { btn.innerText = '오늘의 마음 저장하기'; btn.disabled = false; }, ok ? 1500 : 0);
     }
 
@@ -385,20 +424,26 @@
         };
         const btn = document.getElementById('addDoneBtn');
         btn.innerText = "⏳";
-        await fetch(`/api/today/done?date=${currentServerDate}`, {
+        btn.disabled = true;
+        const res = await request(`/api/today/done?date=${currentServerDate}`, {
             method: 'POST',
             headers: secureHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(data)
         });
-        document.getElementById('itemTitle').value = "";
         btn.innerText = "기록 추가";
-        loadData();
+        btn.disabled = false;
+        if (!res) return;
+        if (!res.ok) return alert("기록하지 못했어요. 입력한 내용은 그대로 있으니 다시 눌러 주세요.");
+        document.getElementById('itemTitle').value = "";
+        loadData(false);
     }
 
     async function deleteItem(id) {
         if (confirm("삭제하시겠습니까?")) {
-            await fetch(`/api/today/done/${id}`, { method: 'DELETE', headers: secureHeaders() });
-            loadData();
+            const res = await request(`/api/today/done/${id}`, { method: 'DELETE', headers: secureHeaders() });
+            if (!res) return;
+            if (!res.ok) alert("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
+            loadData(false);
         }
     }
 
@@ -411,16 +456,12 @@
         d.setDate(d.getDate() + 1);
         const forDate = d.toISOString().split('T')[0];
 
-        try {
-            const res = await fetch(`/api/suggestion/generate?forDate=${forDate}`, { method: 'POST', headers: secureHeaders() });
-            if (res.ok) alert("새로운 솔루션이 생성되었습니다!");
-            else alert("분석할 데이터가 부족합니다.");
-        } catch (e) {
-            alert("서버 연결 실패");
-        }
+        const res = await request(`/api/suggestion/generate?forDate=${forDate}`, { method: 'POST', headers: secureHeaders() });
+        if (res && res.ok) alert("새로운 솔루션이 생성되었습니다!");
+        else if (res) alert("솔루션을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
         btn.innerText = "✨ 내일의 보습 솔루션 받기";
         btn.disabled = false;
-        loadData();
+        loadData(false);
     }
 
     function changeDate(days) {

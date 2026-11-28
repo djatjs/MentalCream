@@ -37,7 +37,7 @@ class AuthFlowIntegrationTest {
     @Test
     void shouldProtectApiAndAllowRegistrationThenLogin() throws Exception {
         mockMvc.perform(get("/api/today").param("date", "2026-08-28"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(post("/register")
                         .with(csrf())
