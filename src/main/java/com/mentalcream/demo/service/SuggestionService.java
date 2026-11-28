@@ -93,10 +93,9 @@ public class SuggestionService {
             // 3. 개인화 패턴 분석
             targetCategory = analyzer.findBestEnergyBoostingCategory(user.getId(), yesterday);
             if (targetCategory == null) targetCategory = findMostFrequentCategory(user.getId(), yesterday);
+            // 4. 추천 반복 제한 정책 (에너지가 낮을 때는 휴식이 반복돼도 다른 카테고리로 바꾸지 않음)
+            targetCategory = policyEngine.filterRepetition(user.getId(), targetCategory, forDate);
         }
-
-        // 4. 추천 반복 제한 정책
-        targetCategory = policyEngine.filterRepetition(user.getId(), targetCategory, forDate);
 
         // 5. AI를 통한 개인화 문구 생성 (핵심 변경 포인트)
         Map<String, String> aiResult = geminiAiService.generatePersonalizedSuggestion(

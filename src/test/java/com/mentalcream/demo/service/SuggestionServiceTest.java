@@ -93,6 +93,26 @@ class SuggestionServiceTest {
     }
 
     @Test
+    @DisplayName("에너지가 낮으면 반복 정책을 거치지 않고 휴식 추천을 유지한다")
+    void shouldKeepRestSuggestionWhenEnergyIsLow() {
+        DoneItem rested = DoneItem.builder().category(Category.LIFE).title("낮잠").build();
+        when(currentUserService.requireUser()).thenReturn(user);
+        when(doneItemRepository.findByDailyLog_User_IdAndDailyLog_LogDateBetween(7L, today, today))
+                .thenReturn(List.of(rested));
+        when(dailyLogRepository.findByUser_IdAndLogDateBetween(7L, today.minusDays(2), today))
+                .thenReturn(List.of(com.mentalcream.demo.domain.DailyLog.builder().energy(1).build()));
+        when(geminiAiService.generatePersonalizedSuggestion(any(), any(), any()))
+                .thenReturn(Map.of("title", "따뜻한 물 한 잔", "reason", "오늘은 쉬어가요."));
+        when(suggestionRepository.findByUser_IdAndLogDate(7L, tomorrow)).thenReturn(Optional.empty());
+        when(suggestionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        SuggestionDto result = suggestionService.generateSuggestion(tomorrow);
+
+        assertThat(result.getCategory()).isEqualTo("LIFE");
+        verify(policyEngine, never()).filterRepetition(any(), any(), any());
+    }
+
+    @Test
     @DisplayName("했어요를 누르면 추천 날짜의 성취 기록으로 옮긴다")
     void shouldAddDoneItemWhenSuggestionCompleted() {
         Suggestion sg = Suggestion.builder().id(3L).user(user).logDate(today).category(Category.RUN)

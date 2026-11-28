@@ -46,6 +46,7 @@ public class GamificationService {
     }
 
     public String getMentalModeByScore(int score) {
+        if (score == RecoveryIndexCalculator.NOT_ENOUGH_DATA) return "🫧 기록이 쌓이면 알려드릴게요";
         if (score >= 80) return "☀️ 기운이 차오르는 중";
         if (score >= 60) return "🌤️ 잔잔하게 이어가는 중";
         if (score >= 40) return "🌱 천천히 회복하는 중";
